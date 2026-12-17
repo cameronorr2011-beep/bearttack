@@ -1,0 +1,53 @@
+name: Deploy Bearttack site to Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Assemble site and fetch product photos from the Etsy CDN
+        run: |
+          set -euo pipefail
+          mkdir -p _site/assets/img
+          cp index.html styles.css favicon.svg _site/
+          fetch() {
+            curl -fsSL --retry 3 --retry-delay 2 \
+              -A "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36" \
+              -o "_site/assets/img/$1" "$2"
+          }
+          fetch series11-tee.jpg "https://i.etsystatic.com/68595475/r/il/4808e3/8789211131/il_1140xN.8789211131_th23.jpg"
+          fetch series11-hoodie.jpg "https://i.etsystatic.com/68595475/r/il/1aea5b/8739866964/il_1140xN.8739866964_skyu.jpg"
+          fetch original-founded-tee.jpg "https://i.etsystatic.com/68595475/r/il/2d2b6e/8863650769/il_1140xN.8863650769_7ez8.jpg"
+          fetch common-tee.jpg "https://i.etsystatic.com/68595475/r/il/d53aaf/8892187578/il_1140xN.8892187578_9vb3.jpg"
+          ls -la _site _site/assets/img
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload site files
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
