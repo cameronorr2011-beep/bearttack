@@ -40,6 +40,14 @@ jobs:
           fetch common-tee.jpg "https://i.etsystatic.com/68595475/r/il/d53aaf/8892187578/il_1140xN.8892187578_9vb3.jpg"
           ls -la _site _site/assets/img
 
+      - name: Add the first version of the site under /old/
+        run: |
+          set -euo pipefail
+          cp -r old _site/old
+          mkdir -p _site/old/assets/img
+          cp _site/assets/img/*.jpg _site/old/assets/img/
+          ls -la _site/old _site/old/assets/img
+
       - name: Configure Pages
         uses: actions/configure-pages@v5
 
